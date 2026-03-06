@@ -1,0 +1,190 @@
+<div class="container">
+
+  <section>
+    <h1>Dynamic Load Balancer</h1>
+    <p>Visualize and test different load balancing algorithms in real-time. Select an algorithm, send batch requests to see how requests are distributed across multiple servers, and review the distribution patterns.</p>
+  </section>
+
+  <section>
+    <div class="section-header">
+      <h2>Server Configuration</h2>
+      <button class="learn-more-button" (click)="openAlgorithmInfo()">Learn More</button>
+    </div>
+    <div class="form-group">
+      <label for="serverAlgorithmSelect">Current Algorithm</label>
+      <select id="serverAlgorithmSelect" [(ngModel)]="serverAlgorithm">
+        @for (algo of algorithms; track algo) {
+          <option [value]="algo">{{ algo }}</option>
+        }
+      </select>
+    </div>
+    <div class="button-group">
+      <button (click)="onUpdateServerAlgorithm()" [disabled]="!hasAlgorithmChanged()">Update Server</button>
+    </div>
+
+    @if (showUpdateNotice()) {
+      <div class="update-notice">
+        <div class="notice-header">
+          <h3>✓ Algorithm update sent</h3>
+        </div>
+        <div class="notice-content">
+          <p class="notice-text">The server is polling and will apply this change in {{ updateCountdown() }} seconds</p>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section>
+    <h2>Batch Request Configuration</h2>
+    <div class="form-group">
+      <label for="batchSizeSelect">Batch Size</label>
+      <select id="batchSizeSelect" [(ngModel)]="batchSize">
+        @for (size of batchSizes; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+    </div>
+    <div class="toggle-group">
+      <label class="toggle" title="When on, the request will be sent to the load balancer for distribution. When off, the request will be sent to a single API.">
+        <input type="checkbox" [checked]="useLoadBalancer()" (change)="useLoadBalancer.set($any($event.target).checked)">
+        <span>Use Load Balancer</span>
+      </label>
+      <label class="toggle" title="When on, we will send the calls synchronously. This will allow the user to see the patterned distribution easier for something like round robin. When off, we will send it using forkjoin. This will happen in a much more concurrent state and will optimize times for how quick the calls go out.">
+        <input type="checkbox" [checked]="sendSynchronous()" (change)="sendSynchronous.set($any($event.target).checked)">
+        <span>Send Synchronous</span>
+      </label>
+    </div>
+    <div class="button-group">
+      <button (click)="onSendBatchRequest()" [disabled]="isLoading() || showUpdateNotice()">
+        {{ isLoading() ? 'Sending...' : showUpdateNotice() ? 'Waiting for algorithm sync...' : 'Send Batch Request' }}
+      </button>
+    </div>
+
+    @if (lastRequestGroupId()) {
+      <div class="results-section">
+        <div class="results-header">
+          <h3>Batch Request Sent Successfully</h3>
+        </div>
+        <div class="results-content">
+          <div class="request-group-id">
+            <label>Request Group ID:</label>
+            <div class="id-display">
+              <code>{{ lastRequestGroupId() }}</code>
+              <button class="copy-button" (click)="onCopyRequestGroupId()" title="Copy to clipboard">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section>
+    <div class="section-header">
+      <h2>Transaction History</h2>
+    </div>
+    <div class="form-group">
+      <label for="requestGroupIdInput">Request Group ID (GUID)</label>
+      <input id="requestGroupIdInput" type="text" [(ngModel)]="requestGroupId" placeholder="Enter request group ID">
+    </div>
+    <div class="button-group">
+      <button (click)="onViewTransactionHistory()" [disabled]="isLoadingTransactions()">
+        {{ isLoadingTransactions() ? 'Loading...' : 'View Transaction History' }}
+      </button>
+      <button (click)="onViewPerformanceResults()" [disabled]="isLoadingPerformance()">
+        {{ isLoadingPerformance() ? 'Loading...' : 'Overall Performance' }}
+      </button>
+    </div>
+
+    @if (performanceResults().length > 0) {
+      <div class="performance-display">
+        <div class="speed-highlight">
+          <span class="highlight-label">Load Balancer Speed Improvement</span>
+          <span class="highlight-value">{{ speedImprovement() }}% faster</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" [checked]="showSynchronous()" (change)="showSynchronous.set($any($event.target).checked)">
+          <span>Show Synchronous</span>
+        </label>
+        <div class="performance-grid">
+          @for (result of performanceResults(); track result) {
+            @if (!result.isSynchronous || showSynchronous()) {
+              <div class="performance-card">
+                <div class="card-algorithm">{{ result.algorithmName }}</div>
+                <div class="card-mode">{{ result.isSynchronous ? 'Synchronous' : 'Parallel' }}</div>
+                <div class="card-time">{{ result.averageMs | number:'1.0-0' }} ms</div>
+                <div class="card-subtext">per 100 requests</div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @if (transactions().length > 0) {
+      <div class="transactions-display">
+        <div class="visualizer-section">
+          <h3>Request Distribution Visualization</h3>
+          <app-request-visualizer [transactions]="transactions()"></app-request-visualizer>
+        </div>
+        <div class="transactions-stats">
+          <h3>Transaction Details</h3>
+          <div class="stats-summary">
+            <div class="stat-item">
+              <span class="stat-label">Total Requests:</span>
+              <span class="stat-value">{{ transactions().length }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Algorithm:</span>
+              <span class="stat-value">{{ transactions()[0].algorithmName }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Time between first and last request:</span>
+              <span class="stat-value">{{ timeBetweenRequests() }} ms</span>
+            </div>
+          </div>
+          <div class="server-distribution">
+            <h4>Requests per Server</h4>
+            <div class="distribution-list">
+              @for (item of serverDistribution(); track item.server) {
+                <div class="distribution-item">
+                  <span class="server-name">{{ item.server }}</span>
+                  <span class="request-count">{{ item.count }}</span>
+                </div>
+              }
+            </div>
+          </div>
+          <div class="download-section">
+            <button class="download-button" (click)="onDownloadCsv()">Download Results to CSV</button>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+</div>
+
+@if (showAlgorithmInfo()) {
+  <div class="modal-overlay" (click)="closeAlgorithmInfo()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Load Balancing Algorithms</h2>
+        <button class="modal-close" (click)="closeAlgorithmInfo()">✕</button>
+      </div>
+      <div class="modal-content">
+        @for (algo of algorithms; track algo) {
+          <div class="algorithm-section">
+            <h3>{{ algo }}</h3>
+            <p>{{ algorithmDescriptions[algo] }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+

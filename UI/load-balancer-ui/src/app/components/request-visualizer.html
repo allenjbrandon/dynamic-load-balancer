@@ -1,0 +1,25 @@
+<div class="visualizer-container">
+  <div class="visualizer-header">
+    <button class="replay-button" (click)="onReplay()" title="Replay animation">
+      Replay
+    </button>
+  </div>
+
+  <div class="animation-area">
+    <div class="load-balancer-box">Load Balancer</div>
+
+    <div class="requests-lane">
+      @for (request of animatedRequests(); track request.id) {
+        <div class="request-dot" [style.background-color]="request.color" [style.left]="(request.serverIndex * 20 + 10) + '%'"></div>
+      }
+    </div>
+
+    <div class="servers-row">
+      @for (server of servers; track server; let i = $index) {
+        <div class="server-box" [style.border-color]="getServerColor(server)">
+          <div class="server-name">{{ server }}</div>
+          <div class="server-count" [style.background-color]="getServerColor(server)">{{ serverCounts()[i] }}</div>        </div>
+      }
+    </div>
+  </div>
+</div>

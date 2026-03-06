@@ -1,0 +1,3 @@
+@LoadBalancer_HostAddress = http://localhost:5072
+
+### Specify port here to ensure the front-end works as expected

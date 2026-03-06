@@ -1,0 +1,25 @@
+{
+  "name": "dynamic-load-balancer",
+  "version": "1.0.0",
+  "description": "Multi-algorithm load balancer with visual request tracking",
+  "scripts": {
+    "install:all": "npm install && cd API && npm install && cd ../UI/load-balancer-ui && npm install",
+    "start:basic": "concurrently \"npm run start:api\" \"npm run start:ui\"",
+    "start:full": "concurrently \"npm run start:ui\" \"npm run start:api:3001\" \"npm run start:api:3002\" \"npm run start:api:3003\" \"npm run start:api:3004\" \"npm run start:api:3005\" \"npm run start:dotnet\"",
+    "start:no-dotnet": "concurrently \"npm run start:ui\" \"npm run start:api:3001\" \"npm run start:api:3002\" \"npm run start:api:3003\" \"npm run start:api:3004\" \"npm run start:api:3005\"",
+    "start:api": "cd API && npm start -- --port 3001 --name API-3001",
+    "start:api:3001": "cd API && npm start -- --port 3001 --name API-3001",
+    "start:api:3002": "cd API && npm start -- --port 3002 --name API-3002",
+    "start:api:3003": "cd API && npm start -- --port 3003 --name API-3003",
+    "start:api:3004": "cd API && npm start -- --port 3004 --name API-3004",
+    "start:api:3005": "cd API && npm start -- --port 3005 --name API-3005",
+    "start:dotnet": "cd LoadBalancer/LoadBalancer && dotnet run",
+    "start:ui": "cd UI/load-balancer-ui && npm run ng serve"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
